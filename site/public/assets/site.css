@@ -397,6 +397,8 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 .linkish[disabled] { color: var(--muted); cursor: default; }
 #get .dl-all { width: 100%; min-height: 58px; font-size: 19px; }
 #get .small-note { margin: 12px 0 0; }
+#get .whatsnew { margin: 0 0 16px; }
+#get .whatsnew b { color: var(--gold-hi); font-weight: 600; }
 .more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 14px; color: var(--muted); }
 .more summary { cursor: pointer; }
 .more summary:hover { color: var(--gold-hi); }

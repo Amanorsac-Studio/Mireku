@@ -1,6 +1,6 @@
 // Tests for site/worker.js (MIREKU account emails). Run: node site/test/worker.test.mjs
 // No network: Resend is imitated, and the Supabase signature is made with a throwaway secret.
-import worker, { verifySignature, buildLetter, isOurs, hitRow, signTicket, checkTicket, FILES, launchLetter, recipients, CAMPAIGN, confirmRedirect } from '../worker.js';
+import worker, { verifySignature, buildLetter, isOurs, hitRow, signTicket, checkTicket, FILES, launchLetter, recipients, audience, CAMPAIGN, confirmRedirect } from '../worker.js';
 import { writeFileSync } from 'node:fs';
 const secretBytes = crypto.getRandomValues(new Uint8Array(32));
 const secret = 'v1,whsec_' + btoa(String.fromCharCode(...secretBytes));
@@ -132,11 +132,19 @@ const ll = launchLetter('kofi@example.com', 'Kofi Mensah');
 check(ll.from === 'MIREKU <hello@jamesmireku.com>' && ll.text.includes('Hello Kofi,') && ll.text.includes('Your code: MIREKU30') && ll.text.includes('$119') && ll.text.includes('$89') && ll.html.includes('christmas-30.jpg'), 'the letter greets by first name and carries the code and both prices');
 check(!/!/.test(ll.text) && ll.headers['List-Unsubscribe'].startsWith('<mailto:') && /take you off the list/.test(ll.text), 'no exclamation marks, and a way off the list');
 writeFileSync(new URL('./launch-preview.html', import.meta.url), ll.html);
+const order = recipients(audience(
+  [{ email: 'Ama@example.com', name: 'Ama', confirmed: true, owns_mireku: false }, { email: 'owner@example.com', confirmed: true, owns_mireku: true },
+   { email: 'typo@example.com', confirmed: false, owns_mireku: false }, { email: 'buyer1@jamesmireku.com', confirmed: true, owns_mireku: false }],
+  [{ email: 'wofa@example.com' }, { email: 'ama@example.com' }, { email: 'OWNER@example.com' }]), []);
+check(JSON.stringify(order.map(p => p.email + ':' + p.group)) === '["ama@example.com:account","wofa@example.com:waiting"]',
+  'account holders who have not bought come first; owners, unconfirmed and studio accounts are left out');
+check(launchLetter('ama@example.com', 'Ama', 'account').text.includes('You made an account at jamesmireku.com'), 'an account holder is not told they joined the waiting list');
 let teamOk = true, logged = [], sentLog = [{ email: 'yaw@example.com' }], tableThere = true;
 globalThis.fetch = async (url, init) => {
   const u = String(url), b = init && init.body ? JSON.parse(init.body) : null;
   if (u.endsWith('/rpc/is_mireku_admin')) return new Response(JSON.stringify(teamOk), { status: 200 });
   if (u.endsWith('/rpc/mireku_interest_list')) return new Response(JSON.stringify(list), { status: 200 });
+  if (u.endsWith('/rpc/mireku_accounts_list')) return new Response('[]', { status: 200 });
   if (u.endsWith('/auth/v1/user')) return new Response('{}', { status: 403 });   // not relied on
   if (u.includes('/rest/v1/mireku_mail_sent') && (!init.method || init.method === 'GET')) return tableThere ? new Response(JSON.stringify(sentLog), { status: 200 }) : new Response('{}', { status: 404 });
   if (u.endsWith('/rest/v1/mireku_mail_sent')) { logged.push(...b); return new Response('', { status: 201 }); }

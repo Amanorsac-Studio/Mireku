@@ -211,9 +211,11 @@
   function announceCount() {
     announce('count').then(function (o) {
       if (!o.ok) { $('an-send').disabled = true; $('an-info').textContent = problem(o); return; }
-      $('an-info').textContent = fmt.format(o.with_email) + ' of ' + fmt.format(o.waiting) + ' people on the list gave an email. ' +
+      $('an-info').textContent = 'The Christmas email (code MIREKU30, $89) is for ' + fmt.format(o.with_email) + ' people: ' +
+        fmt.format(o.accounts) + ' with an account who have not bought, who are sent it first, then ' +
+        fmt.format(o.with_email - o.accounts) + ' from the waiting list. Owners are left out. ' +
         (o.already_sent ? fmt.format(o.already_sent) + ' have already been sent it. ' : '') +
-        'The rest left a phone number only: message them from the list above.';
+        'People who left a phone number only are not emailed: message them from the list above.';
       $('an-send').disabled = !o.to_send;
       $('an-send').textContent = o.to_send ? 'Send to ' + fmt.format(o.to_send) + (o.to_send === 1 ? ' person' : ' people') : 'Everyone has been sent it';
       $('an-send').dataset.n = o.to_send;

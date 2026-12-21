@@ -381,17 +381,20 @@ async function serveFile(request, env, file, url) {
    --------------------------------------------------------------------- */
 export const CAMPAIGN = { id: 'christmas-2026', code: 'MIREKU30', price: '$119', after: '$89' };
 
-export function launchLetter(to, name) {
+export function launchLetter(to, name, group) {
   const first = String(name || '').trim().split(/\s+/)[0];
   const hello = first ? 'Hello ' + first + ',' : 'Hello,';
-  const link = SITE + '/?code=' + CAMPAIGN.code + '&utm_source=waitlist#buy';
-  const intro = hello + '\n\nYou joined the waiting list before MIREKU was out. This is my thank you: a code that takes $30 off, ' +
+  const account = group === 'account';      // has an account here, has not bought; otherwise the waiting list
+  const link = SITE + '/?code=' + CAMPAIGN.code + '&utm_source=' + (account ? 'accounts' : 'waitlist') + '#buy';
+  const intro = hello + '\n\n' + (account
+    ? 'You made an account at jamesmireku.com, and MIREKU is not on it yet. For Christmas, here is a code that takes $30 off, '
+    : 'You joined the waiting list before MIREKU was out. This is my thank you: a code that takes $30 off, ') +
     'so MIREKU is ' + CAMPAIGN.after + ' instead of ' + CAMPAIGN.price + '.';
   const fine = 'The button puts the code in for you. If you go to jamesmireku.com yourself, type ' + CAMPAIGN.code + ' in the discount code box before you pay.\n\n' +
     'One payment and it is yours to keep, on two computers. JM Set, MKS, FM and Strings, for Windows and Mac. Payment is taken in Ghana cedis at checkout.\n\n' +
     'Merry Christmas, James Mireku\n\n' +
-    'You are getting this because you joined the MIREKU waiting list at jamesmireku.com. Reply to this email and we will take you off the list.';
-  const subject = '$30 off MIREKU, for the waiting list';
+    'You are getting this because you ' + (account ? 'made an account' : 'joined the MIREKU waiting list') + ' at jamesmireku.com. Reply to this email and we will take you off the list.';
+  const subject = '$30 off MIREKU this Christmas';
   return {
     from: FROM, to: [to], reply_to: REPLY_TO, subject,
     headers: { 'List-Unsubscribe': '<mailto:' + REPLY_TO + '?subject=Remove%20me%20from%20the%20MIREKU%20list>' },
@@ -412,9 +415,24 @@ export function recipients(rows, alreadySent) {
     const email = String(r.email || '').trim().toLowerCase();
     if (!looksLikeEmail(email) || seen.has(email)) continue;
     seen.add(email);
-    out.push({ email, name: r.name });
+    out.push({ email, name: r.name, group: r.group });
   }
   return out;
+}
+
+/** Who the email is for, in the order it goes out. First the people who have
+    an account here with a confirmed address and have not bought MIREKU; then
+    the waiting list. Nobody who already owns it, and none of the studio's
+    own accounts. recipients() keeps the first mention of each address, so
+    someone in both groups is written to once, as an account holder. */
+export function audience(accounts, waiting) {
+  const lower = r => String(r.email || '').trim().toLowerCase();
+  accounts = Array.isArray(accounts) ? accounts : []; waiting = Array.isArray(waiting) ? waiting : [];
+  const owners = new Set((accounts || []).filter(a => a.owns_mireku).map(lower));
+  const first = (accounts || []).filter(a => a.confirmed && !a.owns_mireku && !lower(a).endsWith('@jamesmireku.com'))
+    .map(a => ({ email: a.email, name: a.name, group: 'account' }));
+  const then = (waiting || []).filter(w => !owners.has(lower(w))).map(w => ({ email: w.email, name: w.name, group: 'waiting' }));
+  return first.concat(then);
 }
 
 async function announce(request, env) {
@@ -448,10 +466,15 @@ async function announce(request, env) {
   if (!list.ok) return fail(502, 'The waiting list could not be read.');
   const sentRes = await sb('/rest/v1/mireku_mail_sent?campaign=eq.' + CAMPAIGN.id + '&select=email', { method: 'GET' });
   if (!sentRes.ok) return fail(503, 'Run the updated studio/supabase-mireku-dashboard.sql in Supabase first.');
-  const rows = await list.json(), sent = (await sentRes.json()).map(x => x.email);
+  const accts = await sb('/rest/v1/rpc/mireku_accounts_list', { method: 'POST', body: '{}' });
+  if (!accts.ok) return fail(502, 'The accounts could not be read.');
+  const waiting = await list.json(), sent = (await sentRes.json()).map(x => x.email);
+  const rows = audience(await accts.json(), waiting);
   const todo = recipients(rows, sent);
-  const withEmail = recipients(rows, []).length;
-  if (body.mode === 'count') return json({ ok: true, waiting: rows.length, with_email: withEmail, already_sent: withEmail - todo.length, to_send: todo.length });
+  const everyone = recipients(rows, []);
+  const withEmail = everyone.length;
+  if (body.mode === 'count') return json({ ok: true, waiting: waiting.length, with_email: withEmail, already_sent: withEmail - todo.length, to_send: todo.length,
+    accounts: everyone.filter(p => p.group === 'account').length, accounts_to_send: todo.filter(p => p.group === 'account').length });
 
   // For sending the same email another way (a Resend broadcast): the people
   // not yet written to, and afterwards a record that they now have been.
@@ -477,8 +500,8 @@ async function announce(request, env) {
   async function sendPart(part) {
     if (stop || !part.length) return;
     if (calls++) await wait(600);
-    let r = await resend('/emails/batch', part.map(p => launchLetter(p.email, p.name)));
-    if (r.status === 429) { await wait(1500); r = await resend('/emails/batch', part.map(p => launchLetter(p.email, p.name))); }
+    let r = await resend('/emails/batch', part.map(p => launchLetter(p.email, p.name, p.group)));
+    if (r.status === 429) { await wait(1500); r = await resend('/emails/batch', part.map(p => launchLetter(p.email, p.name, p.group))); }
     if (r.ok) {
       delivered += part.length;
       const log = await sb('/rest/v1/mireku_mail_sent', { method: 'POST', headers: { Prefer: 'return=minimal,resolution=ignore-duplicates' },
@@ -494,7 +517,9 @@ async function announce(request, env) {
     await sendPart(part.slice(0, mid));
     await sendPart(part.slice(mid));
   }
-  for (let i = 0; i < todo.length && !stop; i += 100) await sendPart(todo.slice(i, i + 100));
+  // Small batches: Resend refuses a whole batch that would pass the day's
+  // allowance, so twenty at a time gets close to the limit before it stops.
+  for (let i = 0; i < todo.length && !stop; i += 20) await sendPart(todo.slice(i, i + 20));
   const failed = todo.length - delivered;
   return json({ ok: failed === 0, sent: delivered, failed, refused: bad.slice(0, 20), reason: stop || (bad[0] && bad[0].reason) || '',
                 already_sent: withEmail - todo.length });

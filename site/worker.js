@@ -389,8 +389,8 @@ export function launchLetter(to, name, group) {
   const intro = hello + '\n\n' + (account
     ? 'You made an account at jamesmireku.com, and MIREKU is not on it yet. For Christmas, here is a code that takes $30 off, '
     : 'You joined the waiting list before MIREKU was out. This is my thank you: a code that takes $30 off, ') +
-    'so MIREKU is ' + CAMPAIGN.after + ' instead of ' + CAMPAIGN.price + '.';
-  const fine = 'The button puts the code in for you. If you go to jamesmireku.com yourself, type ' + CAMPAIGN.code + ' in the discount code box before you pay.\n\n' +
+    'so MIREKU is ' + CAMPAIGN.after + ' instead of ' + CAMPAIGN.price + '.\n\nThe code starts working on Christmas Day, 25 December.';
+  const fine = 'On or after 25 December, the button puts the code in for you. If you go to jamesmireku.com yourself, type ' + CAMPAIGN.code + ' in the discount code box before you pay.\n\n' +
     'One payment and it is yours to keep, on two computers. JM Set, MKS, FM and Strings, for Windows and Mac. Payment is taken in Ghana cedis at checkout.\n\n' +
     'Merry Christmas, James Mireku\n\n' +
     'You are getting this because you ' + (account ? 'made an account' : 'joined the MIREKU waiting list') + ' at jamesmireku.com. Reply to this email and we will take you off the list.';
@@ -399,11 +399,11 @@ export function launchLetter(to, name, group) {
     from: FROM, to: [to], reply_to: REPLY_TO, subject,
     headers: { 'List-Unsubscribe': '<mailto:' + REPLY_TO + '?subject=Remove%20me%20from%20the%20MIREKU%20list>' },
     text: intro + '\n\nYour code: ' + CAMPAIGN.code + '\n\n' + link + '\n\n' + fine + '\n\nMIREKU · made with Amanorsac Studio\n' + SITE + '\n',
-    html: letterHtml({ subject, preheader: 'Your code is ' + CAMPAIGN.code + '. It takes MIREKU from ' + CAMPAIGN.price + ' to ' + CAMPAIGN.after + '.',
+    html: letterHtml({ subject, preheader: 'Your code is ' + CAMPAIGN.code + '. From 25 December it takes MIREKU from ' + CAMPAIGN.price + ' to ' + CAMPAIGN.after + '.',
                        image: { src: SITE + '/images/email/christmas-30.jpg', href: link,
                                 alt: 'A Christmas card from James Mireku, with the code ' + CAMPAIGN.code + ' for the waiting list.' },
-                       eyebrow: 'MIREKU · A Christmas gift', heading: '$30 off, because you waited.', intro, code: CAMPAIGN.code,
-                       cta: { href: link, label: 'Get MIREKU for ' + CAMPAIGN.after }, fine })
+                       eyebrow: 'MIREKU · A Christmas gift', heading: '$30 off from Christmas Day.', intro, code: CAMPAIGN.code,
+                       cta: { href: link, label: 'See MIREKU' }, fine })
   };
 }
 

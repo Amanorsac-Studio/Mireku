@@ -83,6 +83,11 @@
     code = cleanCode(code);
     if (PREVIEW) return Promise.reject(new Error('This is a preview, so nothing was charged.' + (code ? ' The code ' + code + ' would be checked at this point.' : '')));
     rememberCode(code);
+    // The Christmas code is switched on in the database at midnight GMT on
+    // 25 December. Before then, say when it starts rather than "no such code".
+    if (code === 'MIREKU30' && Date.now() < Date.UTC(2026, 11, 25)) {
+      return Promise.reject(new Error('MIREKU30 starts on Christmas Day, 25 December. Come back then and it takes $30 off, or clear the code box to buy today at the full price.'));
+    }
     var s = sb();
     if (!s) return Promise.reject(new Error('The page did not finish loading. Refresh and try again.'));
     return s.auth.getSession().then(function (r) {

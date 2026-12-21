@@ -75,6 +75,9 @@
   function cleanCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40); }
   function rememberCode(v) { try { v ? sessionStorage.setItem('mireku.code', v) : sessionStorage.removeItem('mireku.code'); } catch (e) {} }
   function rememberedCode() { try { return cleanCode(sessionStorage.getItem('mireku.code')); } catch (e) { return ''; } }
+  /* A link from an email can carry the code (?code=MIREKU30), so nobody has
+     to type it: it lands in the code box, where they can see and change it. */
+  try { var linked = cleanCode(new URLSearchParams(location.search).get('code')); if (linked) rememberCode(linked); } catch (e) {}
 
   function checkout(code) {
     code = cleanCode(code);

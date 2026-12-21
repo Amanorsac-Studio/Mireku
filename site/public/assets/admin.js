@@ -228,7 +228,7 @@
   });
   $('an-send').addEventListener('click', function () {
     var n = $('an-send').dataset.n;
-    if (!window.confirm('Send the launch email to ' + n + (n === '1' ? ' person' : ' people') + ' now? This cannot be undone.')) return;
+    if (!window.confirm('Send the Christmas email to ' + n + (n === '1' ? ' person' : ' people') + ' now? This cannot be undone.')) return;
     $('an-send').disabled = true; anMsg('Sending…');
     announce('send').then(function (o) {
       if (o.sent != null) {

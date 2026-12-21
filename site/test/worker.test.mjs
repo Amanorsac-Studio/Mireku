@@ -129,7 +129,7 @@ const list = [{ name: 'Kofi Mensah', phone: '+233 24 123 4567', email: 'Kofi@Exa
 check(JSON.stringify(recipients(list, []).map(x => x.email)) === '["kofi@example.com","yaw@example.com"]', 'only people who gave an email are written to, once each');
 check(JSON.stringify(recipients(list, ['YAW@example.com']).map(x => x.email)) === '["kofi@example.com"]', 'someone already sent this email is skipped');
 const ll = launchLetter('kofi@example.com', 'Kofi Mensah');
-check(ll.from === 'MIREKU <hello@jamesmireku.com>' && ll.text.includes('Hello Kofi,') && ll.text.includes('Your code: MIREKU20') && ll.text.includes('$119') && ll.text.includes('$99'), 'the letter greets by first name and carries the code and both prices');
+check(ll.from === 'MIREKU <hello@jamesmireku.com>' && ll.text.includes('Hello Kofi,') && ll.text.includes('Your code: MIREKU30') && ll.text.includes('$119') && ll.text.includes('$89') && ll.html.includes('christmas-30.jpg'), 'the letter greets by first name and carries the code and both prices');
 check(!/!/.test(ll.text) && ll.headers['List-Unsubscribe'].startsWith('<mailto:') && /take you off the list/.test(ll.text), 'no exclamation marks, and a way off the list');
 writeFileSync(new URL('./launch-preview.html', import.meta.url), ll.html);
 let teamOk = true, logged = [], sentLog = [{ email: 'yaw@example.com' }], tableThere = true;

@@ -28,7 +28,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/" aria-label="MIREKU home">
-      <img src="/images/mireku-face.webp" alt="" width="36" height="36">
+      <img src="/images/mireku-christmas.webp" alt="" width="44" height="44">
       <span><b>MIREKU</b><small>Sound library</small></span>
     </a>
     <nav class="nav" aria-label="Main">
@@ -40,6 +40,27 @@
     </nav>
   </div>
 </header>
+
+<!-- The Christmas offer: counts down to midnight GMT on 25 December, when the
+     code starts working, then says the offer is on. Gone by itself after 31 December. -->
+<aside class="xmas" id="xmas" aria-label="Christmas offer" hidden>
+  <div class="xmas-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <img src="/images/mireku-christmas.webp" alt="" width="64" height="64">
+    <div class="xmas-say">
+      <span class="xmas-eyebrow">James Mireku's Christmas gift</span>
+      <b id="xmas-title">$30 off MIREKU from Christmas Day</b>
+      <small id="xmas-sub">$89 instead of $119, with the code in your email.</small>
+    </div>
+    <div class="xmas-clock" id="xmas-clock" role="timer" aria-label="Time until the Christmas offer starts">
+      <span><b data-u="d">00</b><small>days</small></span>
+      <span><b data-u="h">00</b><small>hours</small></span>
+      <span><b data-u="m">00</b><small>mins</small></span>
+      <span><b data-u="s">00</b><small>secs</small></span>
+    </div>
+    <a class="btn small xmas-go" id="xmas-go" href="#buy" hidden>Use my code</a>
+  </div>
+</aside>
 
 <main>
 

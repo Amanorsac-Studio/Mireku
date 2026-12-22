@@ -64,7 +64,7 @@ p { margin: 0 0 1em; }
 }
 .top .wrap { display: flex; align-items: center; gap: 18px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--gold-hi); }
-.brand img { width: 36px; height: 36px; object-fit: cover; border-radius: 50%; border: 1px solid var(--gold-lo); background: #000; }
+.brand img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; border: 1px solid var(--gold-lo); background: #000; }
 .brand b { font: 700 24px/1 "Barlow SC", sans-serif; letter-spacing: .08em; }
 .brand small { display: block; font: 600 10px/1.2 "Barlow SC", sans-serif; letter-spacing: .24em; color: var(--muted); }
 .nav { margin-left: auto; display: flex; gap: 22px; align-items: center; }
@@ -451,3 +451,44 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 #gift .code-field { margin-bottom: 12px; }
 #gift .small-note { margin: 10px 0 0; }
 #gift .msg:empty { display: none; }
+
+/* ---- Christmas offer: the countdown strip under the header ---- */
+.xmas { position: relative; overflow: hidden; border-bottom: 1px solid var(--gold-lo);
+  background: radial-gradient(120% 180% at 12% 0%, #5a1218 0%, #2b0a0d 45%, #120706 100%); }
+.xmas .wrap { position: relative; display: flex; align-items: center; gap: 18px; padding-top: 16px; padding-bottom: 16px; }
+.xmas img { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 2px solid var(--gold); background: #000; object-fit: cover; }
+.xmas-say { flex: 1; min-width: 0; }
+.xmas-eyebrow { display: block; font: 600 11px/1.2 "Barlow SC", sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
+.xmas-say b { display: block; margin: 3px 0 2px; font: 700 26px/1.1 "Barlow SC", sans-serif; letter-spacing: .02em; color: #fff4dc; }
+.xmas-say small { display: block; font-size: 14px; color: #e3cfae; }
+.xmas-clock { display: flex; gap: 8px; flex: none; }
+.xmas-clock span { min-width: 62px; padding: 8px 6px 7px; text-align: center; border-radius: 10px;
+  background: rgba(10, 9, 7, .72); border: 1px solid var(--gold-lo); }
+.xmas-clock b { display: block; font: 700 28px/1 "Barlow SC", sans-serif; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.xmas-clock small { display: block; margin-top: 4px; font: 600 10px/1 "Barlow SC", sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #c9b48f; }
+.xmas-go { flex: none; }
+.xmas-snow { position: absolute; inset: 0; pointer-events: none; }
+.xmas-snow i { position: absolute; top: -8px; width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .55;
+  animation: xmas-fall 9s linear infinite; }
+.xmas-snow i:nth-child(1) { left: 4%; animation-duration: 8s; }
+.xmas-snow i:nth-child(2) { left: 12%; animation-delay: -3s; width: 3px; height: 3px; }
+.xmas-snow i:nth-child(3) { left: 21%; animation-delay: -6s; animation-duration: 11s; }
+.xmas-snow i:nth-child(4) { left: 30%; animation-delay: -1.5s; width: 3px; height: 3px; }
+.xmas-snow i:nth-child(5) { left: 39%; animation-delay: -7s; animation-duration: 7s; }
+.xmas-snow i:nth-child(6) { left: 48%; animation-delay: -4s; width: 4px; height: 4px; }
+.xmas-snow i:nth-child(7) { left: 57%; animation-delay: -2s; animation-duration: 12s; width: 3px; height: 3px; }
+.xmas-snow i:nth-child(8) { left: 66%; animation-delay: -8s; }
+.xmas-snow i:nth-child(9) { left: 74%; animation-delay: -5s; animation-duration: 10s; width: 3px; height: 3px; }
+.xmas-snow i:nth-child(10) { left: 82%; animation-delay: -.5s; animation-duration: 8s; }
+.xmas-snow i:nth-child(11) { left: 90%; animation-delay: -6.5s; width: 4px; height: 4px; }
+.xmas-snow i:nth-child(12) { left: 97%; animation-delay: -3.5s; animation-duration: 11s; width: 3px; height: 3px; }
+@keyframes xmas-fall { from { transform: translate(0, 0); } to { transform: translate(18px, 170px); } }
+@media (prefers-reduced-motion: reduce) { .xmas-snow { display: none; } }
+@media (max-width: 760px) {
+  .xmas .wrap { flex-wrap: wrap; gap: 12px 14px; }
+  .xmas img { width: 52px; height: 52px; }
+  .xmas-say b { font-size: 21px; }
+  .xmas-clock { width: 100%; }
+  .xmas-clock span { flex: 1; min-width: 0; }
+  .xmas-go { width: 100%; text-align: center; }
+}

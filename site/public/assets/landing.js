@@ -1,4 +1,36 @@
 (function () {
+  /* ---- the Christmas offer: a countdown to midnight GMT on 25 December,
+          when the code starts working; after that it says the offer is on.
+          Nothing is shown once the year ends. ---- */
+  (function () {
+    var box = document.getElementById('xmas');
+    if (!box) return;
+    var START = Date.UTC(2026, 11, 25), GONE = Date.UTC(2027, 0, 1);
+    var units = {}, timer = null;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-u]'), function (el) { units[el.getAttribute('data-u')] = el; });
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    function tick() {
+      var now = Date.now();
+      if (now >= GONE) { box.hidden = true; if (timer) clearInterval(timer); return; }
+      box.hidden = false;
+      if (now >= START) {
+        document.getElementById('xmas-title').textContent = 'Merry Christmas. $30 off MIREKU is on.';
+        document.getElementById('xmas-sub').textContent = '$89 instead of $119. Type the code from your email in the discount box.';
+        document.getElementById('xmas-clock').hidden = true;
+        document.getElementById('xmas-go').hidden = false;
+        if (timer) clearInterval(timer);
+        return;
+      }
+      var left = Math.floor((START - now) / 1000);
+      units.d.textContent = two(Math.floor(left / 86400));
+      units.h.textContent = two(Math.floor(left % 86400 / 3600));
+      units.m.textContent = two(Math.floor(left % 3600 / 60));
+      units.s.textContent = two(left % 60);
+    }
+    tick();
+    timer = setInterval(tick, 1000);
+  })();
+
   /* ---- the four worlds: tabs, with arrow keys between them ---- */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
   function pick(t, focus) {

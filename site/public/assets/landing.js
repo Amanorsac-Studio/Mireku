@@ -161,9 +161,11 @@
     var song = new Audio(XMAS ? XMAS.song : '/audio/behold.mp3');
     song.preload = 'auto';
     var label = document.getElementById('hear-label');
-    var KEY = 'mireku.heard';
+    // The sound starts by itself on every visit to the page. Only a visitor
+    // who pauses it themselves is left in peace for the rest of the visit.
+    var KEY = 'mireku.paused';
     var asked = function () { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
-    var remember = function () { try { sessionStorage.setItem(KEY, '1'); } catch (e) {} };
+    var remember = function (on) { try { on ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch (e) {} };
     var show = function () {
       var on = !song.paused && !song.ended;
       hear.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -176,23 +178,21 @@
 
     hear.addEventListener('click', function (e) {
       e.stopPropagation();
-      remember();
-      if (song.paused) { start().then(function () { if (window.mirekuTrack) window.mirekuTrack('release_play', (XMAS ? 'December Overture' : 'Behold') + ' (home page)'); }, function () {}); }
-      else song.pause();
+      if (song.paused) { remember(false); start().then(function () { if (window.mirekuTrack) window.mirekuTrack('release_play', (XMAS ? 'December Overture' : 'Behold') + ' (home page)'); }, function () {}); }
+      else { remember(true); song.pause(); }
     });
 
     if (!asked()) {
+      var EVENTS = ['pointerdown', 'mousedown', 'click', 'keydown', 'touchstart', 'touchend'];
       var first = function (e) {
         if (e && hear.contains(e.target)) return;      // the button does its own work
-        off();
-        if (asked() || !song.paused) return;
-        remember();
-        start().catch(function () {});
+        if (asked() || !song.paused) { off(); return; }
+        start().then(off, function () {});              // still refused: keep listening for the next touch
       };
-      var off = function () { ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.removeEventListener(ev, first, true); }); };
-      start().then(function () { remember(); }, function () {
-        // Refused before any touch: wait for the first one.
-        ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.addEventListener(ev, first, true); });
+      var off = function () { EVENTS.forEach(function (ev) { document.removeEventListener(ev, first, true); }); };
+      start().catch(function () {
+        // Refused before any touch: start on the first one, anywhere on the page.
+        EVENTS.forEach(function (ev) { document.addEventListener(ev, first, true); });
       });
     }
   }

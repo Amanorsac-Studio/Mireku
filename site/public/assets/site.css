@@ -64,7 +64,7 @@ p { margin: 0 0 1em; }
 }
 .top .wrap { display: flex; align-items: center; gap: 18px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--gold-hi); }
-.brand img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; border: 1px solid var(--gold-lo); background: #000; }
+.brand img { width: 36px; height: 36px; object-fit: cover; border-radius: 50%; border: 1px solid var(--gold-lo); background: #000; }
 .brand b { font: 700 24px/1 "Barlow SC", sans-serif; letter-spacing: .08em; }
 .brand small { display: block; font: 600 10px/1.2 "Barlow SC", sans-serif; letter-spacing: .24em; color: var(--muted); }
 .nav { margin-left: auto; display: flex; gap: 22px; align-items: center; }
@@ -452,43 +452,68 @@ footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 #gift .small-note { margin: 10px 0 0; }
 #gift .msg:empty { display: none; }
 
-/* ---- Christmas offer: the countdown strip under the header ---- */
-.xmas { position: relative; overflow: hidden; border-bottom: 1px solid var(--gold-lo);
-  background: radial-gradient(120% 180% at 12% 0%, #5a1218 0%, #2b0a0d 45%, #120706 100%); }
-.xmas .wrap { position: relative; display: flex; align-items: center; gap: 18px; padding-top: 16px; padding-bottom: 16px; }
-.xmas img { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 2px solid var(--gold); background: #000; object-fit: cover; }
-.xmas-say { flex: 1; min-width: 0; }
-.xmas-eyebrow { display: block; font: 600 11px/1.2 "Barlow SC", sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); }
-.xmas-say b { display: block; margin: 3px 0 2px; font: 700 26px/1.1 "Barlow SC", sans-serif; letter-spacing: .02em; color: #fff4dc; }
-.xmas-say small { display: block; font-size: 14px; color: #e3cfae; }
-.xmas-clock { display: flex; gap: 8px; flex: none; }
-.xmas-clock span { min-width: 62px; padding: 8px 6px 7px; text-align: center; border-radius: 10px;
-  background: rgba(10, 9, 7, .72); border: 1px solid var(--gold-lo); }
-.xmas-clock b { display: block; font: 700 28px/1 "Barlow SC", sans-serif; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
-.xmas-clock small { display: block; margin-top: 4px; font: 600 10px/1 "Barlow SC", sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #c9b48f; }
-.xmas-go { flex: none; }
-.xmas-snow { position: absolute; inset: 0; pointer-events: none; }
-.xmas-snow i { position: absolute; top: -8px; width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .55;
-  animation: xmas-fall 9s linear infinite; }
-.xmas-snow i:nth-child(1) { left: 4%; animation-duration: 8s; }
-.xmas-snow i:nth-child(2) { left: 12%; animation-delay: -3s; width: 3px; height: 3px; }
-.xmas-snow i:nth-child(3) { left: 21%; animation-delay: -6s; animation-duration: 11s; }
-.xmas-snow i:nth-child(4) { left: 30%; animation-delay: -1.5s; width: 3px; height: 3px; }
-.xmas-snow i:nth-child(5) { left: 39%; animation-delay: -7s; animation-duration: 7s; }
-.xmas-snow i:nth-child(6) { left: 48%; animation-delay: -4s; width: 4px; height: 4px; }
-.xmas-snow i:nth-child(7) { left: 57%; animation-delay: -2s; animation-duration: 12s; width: 3px; height: 3px; }
-.xmas-snow i:nth-child(8) { left: 66%; animation-delay: -8s; }
-.xmas-snow i:nth-child(9) { left: 74%; animation-delay: -5s; animation-duration: 10s; width: 3px; height: 3px; }
-.xmas-snow i:nth-child(10) { left: 82%; animation-delay: -.5s; animation-duration: 8s; }
-.xmas-snow i:nth-child(11) { left: 90%; animation-delay: -6.5s; width: 4px; height: 4px; }
-.xmas-snow i:nth-child(12) { left: 97%; animation-delay: -3.5s; animation-duration: 11s; width: 3px; height: 3px; }
-@keyframes xmas-fall { from { transform: translate(0, 0); } to { transform: translate(18px, 170px); } }
-@media (prefers-reduced-motion: reduce) { .xmas-snow { display: none; } }
-@media (max-width: 760px) {
-  .xmas .wrap { flex-wrap: wrap; gap: 12px 14px; }
-  .xmas img { width: 52px; height: 52px; }
-  .xmas-say b { font-size: 21px; }
-  .xmas-clock { width: 100%; }
-  .xmas-clock span { flex: 1; min-width: 0; }
-  .xmas-go { width: 100%; text-align: center; }
-}
+/* =====================================================================
+   Christmas 2026. Only applies while christmas.js has put .xmas-on on the
+   body, which it stops doing when the year ends.
+   ===================================================================== */
+.xmas-sky { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.xmas-sky i { position: absolute; top: -14px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.7);
+  animation: xmas-fall 12s linear infinite, xmas-sway 4s ease-in-out infinite alternate; }
+.xmas-sky i.soft { filter: blur(1.5px); }
+@keyframes xmas-fall { to { top: 105vh; } }
+@keyframes xmas-sway { from { margin-left: -14px; } to { margin-left: 14px; } }
+
+.xmas-lights { position: absolute; left: 0; right: 0; top: 100%; height: 26px; pointer-events: none;
+  background: linear-gradient(#1f5a37, #1f5a37) 0 0 / 100% 2px no-repeat; }
+.xmas-lights::before, .xmas-lights::after { content: ""; position: absolute; inset: 0; animation: xmas-twinkle 1.4s steps(1) infinite; }
+.xmas-lights::before { background:
+  radial-gradient(circle at 22px 11px, #ff3b3b 0 6px, rgba(255,59,59,.35) 7px, transparent 13px) 0 0 / 176px 26px,
+  radial-gradient(circle at 110px 11px, #ffd24a 0 6px, rgba(255,210,74,.35) 7px, transparent 13px) 0 0 / 176px 26px; }
+.xmas-lights::after { animation-delay: -.7s; background:
+  radial-gradient(circle at 66px 13px, #3ddc74 0 6px, rgba(61,220,116,.35) 7px, transparent 13px) 0 0 / 176px 26px,
+  radial-gradient(circle at 154px 13px, #5aa9ff 0 6px, rgba(90,169,255,.35) 7px, transparent 13px) 0 0 / 176px 26px; }
+@keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .28; } }
+.xmas-on header.top { position: sticky; }
+.xmas-on .brand small { color: #ff6b6b; }
+.xmas-on .brand img { width: 44px; height: 44px; }
+
+.xmas-stage { position: relative; overflow: hidden; text-align: center; padding: clamp(50px, 5vw, 64px) 0 clamp(36px, 5vw, 56px);
+  border-bottom: 2px solid var(--gold);
+  background:
+    radial-gradient(60% 55% at 50% 0%, rgba(255, 90, 70, .38), transparent 70%),
+    radial-gradient(45% 60% at 0% 100%, rgba(22, 110, 60, .5), transparent 70%),
+    radial-gradient(45% 60% at 100% 100%, rgba(22, 110, 60, .5), transparent 70%),
+    linear-gradient(#8a121c 0%, #5b0d15 38%, #2a080c 78%, #0a0907 100%); }
+.xmas-stage .wrap { position: relative; }
+.xmas-face { display: block; margin: 0 auto; width: clamp(130px, 15vw, 180px); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #000;
+  border: 5px solid var(--gold-hi);
+  box-shadow: 0 0 0 10px rgba(243, 201, 111, .16), 0 0 0 22px rgba(243, 201, 111, .07), 0 18px 90px rgba(255, 70, 60, .65);
+  animation: xmas-bob 3.6s ease-in-out infinite alternate; }
+@keyframes xmas-bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-10px) rotate(2deg); } }
+.xmas-eyebrow { display: block; margin-top: 22px; font: 700 clamp(13px, 1.5vw, 17px)/1.2 "Barlow SC", sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #ffe2a3; }
+.xmas-stage h2 { margin: 6px 0 0; }
+.xmas-big { display: block; font: 700 clamp(92px, 15vw, 190px)/.92 "Barlow SC", sans-serif; letter-spacing: .01em;
+  background: linear-gradient(180deg, #fff6d8 0%, #f3c96f 38%, #d9a441 62%, #8a6524 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 0 rgba(60, 8, 12, .85)) drop-shadow(0 0 46px rgba(255, 200, 90, .55));
+  animation: xmas-glow 2.2s ease-in-out infinite alternate; }
+@keyframes xmas-glow { from { filter: drop-shadow(0 6px 0 rgba(60,8,12,.85)) drop-shadow(0 0 26px rgba(255,200,90,.35)); }
+                      to   { filter: drop-shadow(0 6px 0 rgba(60,8,12,.85)) drop-shadow(0 0 70px rgba(255,200,90,.8)); } }
+.xmas-line { display: block; margin-top: 10px; font: 700 clamp(24px, 4vw, 46px)/1.1 "Barlow SC", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+.xmas-price { margin: 14px 0 0; font-size: clamp(18px, 2.2vw, 24px); color: #ffe9c2; }
+.xmas-price b { font: 700 1.7em/1 "Barlow SC", sans-serif; color: #fff; }
+.xmas-price s { color: #f0b9a8; }
+.xmas-clock { display: flex; justify-content: center; gap: clamp(8px, 1.6vw, 18px); margin: 22px auto 0; }
+.xmas-clock span { width: clamp(74px, 13vw, 150px); padding: clamp(12px, 1.4vw, 16px) 4px clamp(10px, 1.2vw, 14px); border-radius: 16px;
+  background: linear-gradient(#17110a, #0a0907); border: 2px solid var(--gold);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 230, 170, .25); }
+.xmas-clock b { display: block; font: 700 clamp(44px, 7vw, 88px)/1 "Barlow SC", sans-serif; color: var(--gold-hi); font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 26px rgba(243, 201, 111, .5); }
+.xmas-clock small { display: block; margin-top: 8px; font: 600 clamp(10px, 1.2vw, 14px)/1 "Barlow SC", sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #e3cfae; }
+.xmas-sub { margin: 22px auto 0; max-width: 34em; color: #ffe9c2; }
+.xmas-stage .cta { margin-top: 22px; justify-content: center; }
+.xmas-hear .hear { margin-top: 20px; }
+.xmas-hear .hear-btn { min-height: 56px; padding: 0 26px 0 10px; font-size: 18px; border-color: var(--gold); background: rgba(10, 9, 7, .55); color: #fff; }
+.xmas-hear .hear-icon { width: 40px; height: 40px; }
+.xmas-hear .hear-note { color: #ffe9c2; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .xmas-face, .xmas-big, .xmas-lights::before, .xmas-lights::after { animation: none; } }

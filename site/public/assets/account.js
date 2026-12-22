@@ -44,7 +44,7 @@
     return {
       arm: function () {
         try {
-          if (!audio) { audio = new Audio('/audio/behold.mp3'); audio.preload = 'auto'; audio.addEventListener('ended', hide); }
+          if (!audio) { audio = new Audio(window.MIREKU_XMAS ? window.MIREKU_XMAS.song : '/audio/behold.mp3'); audio.preload = 'auto'; audio.addEventListener('ended', hide); }
           armed = true;
           // Start and stop at once, inside the press. Nothing is heard, but
           // this is what lets the browser (iPhone and Safari above all) play
@@ -61,6 +61,7 @@
         try {
           audio.muted = false; audio.volume = 0.8; audio.currentTime = 0;
           var p = audio.play();
+          if (window.MIREKU_XMAS) $('playing-what').innerHTML = '<b>Hallelujah: A December Overture</b>';
           $('playing').hidden = false;
           if (p && p.catch) p.catch(hide);            // the browser said no: stay quiet, show nothing
         } catch (e) { hide(); }

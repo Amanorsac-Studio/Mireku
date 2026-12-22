@@ -28,7 +28,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/" aria-label="MIREKU home">
-      <img src="/images/mireku-christmas.webp" alt="" width="44" height="44">
+      <img src="/images/mireku-face.webp" alt="" width="36" height="36">
       <span><b>MIREKU</b><small>Sound library</small></span>
     </a>
     <nav class="nav" aria-label="Main">
@@ -41,28 +41,30 @@
   </div>
 </header>
 
-<!-- The Christmas offer: counts down to midnight GMT on 25 December, when the
-     code starts working, then says the offer is on. Gone by itself after 31 December. -->
-<aside class="xmas" id="xmas" aria-label="Christmas offer" hidden>
-  <div class="xmas-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<main>
+
+<!-- Christmas 2026, centre stage. Shown by landing.js while christmas.js says
+     it is Christmas; counts down to midnight GMT on 25 December, when the
+     code starts working, then says the offer is on. -->
+<section class="xmas-stage" id="xmas" aria-labelledby="xmas-title" hidden>
   <div class="wrap">
-    <img src="/images/mireku-christmas.webp" alt="" width="64" height="64">
-    <div class="xmas-say">
-      <span class="xmas-eyebrow">James Mireku's Christmas gift</span>
-      <b id="xmas-title">$30 off MIREKU from Christmas Day</b>
-      <small id="xmas-sub">$89 instead of $119, with the code in your email.</small>
-    </div>
+    <img class="xmas-face" src="/images/mireku-christmas.webp" alt="James Mireku in a Santa hat" width="192" height="192">
+    <span class="xmas-eyebrow">James Mireku's Christmas gift</span>
+    <h2 id="xmas-title"><span class="xmas-big">$30 OFF</span><span class="xmas-line" id="xmas-line">MIREKU, from Christmas Day</span></h2>
+    <p class="xmas-price"><b>$89</b> instead of <s>$119</s></p>
     <div class="xmas-clock" id="xmas-clock" role="timer" aria-label="Time until the Christmas offer starts">
       <span><b data-u="d">00</b><small>days</small></span>
       <span><b data-u="h">00</b><small>hours</small></span>
-      <span><b data-u="m">00</b><small>mins</small></span>
-      <span><b data-u="s">00</b><small>secs</small></span>
+      <span><b data-u="m">00</b><small>minutes</small></span>
+      <span><b data-u="s">00</b><small>seconds</small></span>
     </div>
-    <a class="btn small xmas-go" id="xmas-go" href="#buy" hidden>Use my code</a>
+    <p class="xmas-sub" id="xmas-sub">The code is in your email. It starts working at midnight GMT on 25 December.</p>
+    <div class="cta">
+      <a class="btn" id="xmas-go" href="#buy">Get MIREKU</a>
+    </div>
+    <div class="xmas-hear" id="xmas-hear"></div>
   </div>
-</aside>
-
-<main>
+</section>
 
 <section class="hero">
   <div class="wrap">
@@ -304,6 +306,7 @@
 </footer>
 
 <script src="assets/config.js"></script>
+<script src="/assets/christmas.js"></script>
 <script src="/assets/track.js" defer></script>
 <script src="assets/vendor/supabase-2.116.0.js" defer></script>
 <script src="assets/common.js" defer></script>

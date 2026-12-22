@@ -1,27 +1,26 @@
 (function () {
-  /* ---- the Christmas offer: a countdown to midnight GMT on 25 December,
+  /* ---- Christmas, centre stage: a countdown to midnight GMT on 25 December,
           when the code starts working; after that it says the offer is on.
-          Nothing is shown once the year ends. ---- */
+          christmas.js decides whether it is Christmas at all. ---- */
+  var XMAS = window.MIREKU_XMAS || null;
   (function () {
     var box = document.getElementById('xmas');
-    if (!box) return;
-    var START = Date.UTC(2026, 11, 25), GONE = Date.UTC(2027, 0, 1);
+    if (!box || !XMAS) return;
+    box.hidden = false;
     var units = {}, timer = null;
     Array.prototype.forEach.call(box.querySelectorAll('[data-u]'), function (el) { units[el.getAttribute('data-u')] = el; });
     var two = function (n) { return (n < 10 ? '0' : '') + n; };
     function tick() {
       var now = Date.now();
-      if (now >= GONE) { box.hidden = true; if (timer) clearInterval(timer); return; }
-      box.hidden = false;
-      if (now >= START) {
-        document.getElementById('xmas-title').textContent = 'Merry Christmas. $30 off MIREKU is on.';
-        document.getElementById('xmas-sub').textContent = '$89 instead of $119. Type the code from your email in the discount box.';
+      if (now >= XMAS.starts) {
+        document.getElementById('xmas-line').textContent = 'Merry Christmas. It is on.';
+        document.getElementById('xmas-sub').textContent = 'Type the code from your email in the discount code box before you pay.';
         document.getElementById('xmas-clock').hidden = true;
-        document.getElementById('xmas-go').hidden = false;
+        document.getElementById('xmas-go').textContent = 'Use my code';
         if (timer) clearInterval(timer);
         return;
       }
-      var left = Math.floor((START - now) / 1000);
+      var left = Math.floor((XMAS.starts - now) / 1000);
       units.d.textContent = two(Math.floor(left / 86400));
       units.h.textContent = two(Math.floor(left % 86400 / 3600));
       units.m.textContent = two(Math.floor(left % 3600 / 60));
@@ -29,6 +28,13 @@
     }
     tick();
     timer = setInterval(tick, 1000);
+    // The play button moves up to the Christmas stage, and names the overture.
+    var hearBox = document.querySelector('.hero .hear'), slot = document.getElementById('xmas-hear');
+    if (hearBox && slot) {
+      slot.appendChild(hearBox);
+      var note = hearBox.querySelector('.hear-note');
+      if (note) note.textContent = XMAS.title;
+    }
   })();
 
   /* ---- the four worlds: tabs, with arrow keys between them ---- */
@@ -151,7 +157,8 @@
      starts it again. */
   var hear = document.getElementById('hear');
   if (hear) {
-    var song = new Audio('/audio/behold.mp3');
+    var IDLE = XMAS ? 'Play the overture' : 'Hear MIREKU';
+    var song = new Audio(XMAS ? XMAS.song : '/audio/behold.mp3');
     song.preload = 'auto';
     var label = document.getElementById('hear-label');
     var KEY = 'mireku.heard';
@@ -161,15 +168,16 @@
       var on = !song.paused && !song.ended;
       hear.setAttribute('aria-pressed', on ? 'true' : 'false');
       hear.classList.toggle('on', on);
-      label.textContent = on ? 'Pause' : 'Hear MIREKU';
+      label.textContent = on ? 'Pause' : IDLE;
     };
     ['play', 'playing', 'pause', 'ended'].forEach(function (ev) { song.addEventListener(ev, show); });
+    show();
     var start = function () { var p = song.play(); return p && p.then ? p : Promise.resolve(); };
 
     hear.addEventListener('click', function (e) {
       e.stopPropagation();
       remember();
-      if (song.paused) { start().then(function () { if (window.mirekuTrack) window.mirekuTrack('release_play', 'Behold (home page)'); }, function () {}); }
+      if (song.paused) { start().then(function () { if (window.mirekuTrack) window.mirekuTrack('release_play', (XMAS ? 'December Overture' : 'Behold') + ' (home page)'); }, function () {}); }
       else song.pause();
     });
 

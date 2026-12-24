@@ -1,0 +1,2 @@
+# Vendored files are kept byte for byte as released: never convert line endings.
+shared/ui-build/vendor/** -text

@@ -42,7 +42,7 @@ for (const f of ['src/plugin/TopEndProcessor.cpp', 'src/plugin/TopEndProcessor.h
                  'src/engine/Looper.h', 'src/engine/Metronome.h', 'src/engine/PresetPacks.h',
                  'src/engine/NamModel.h', 'src/engine/nam/NamBridge.h', 'src/engine/nam/NamBridge.cpp',
                  'src/engine/shimmer/PitchShiftBridge.h', 'src/engine/shimmer/PitchShiftBridge.cpp',
-                 'src/engine/FxDsp.h'])
+                 'src/engine/FxDsp.h', 'src/engine/LiveChroma.h'])
   copy(f);
 copy('src/engine/CoverPlayer.h', s => s.split('" - Guitar').join('" - Bass'));
 copy('tests/ProcessorTest.cpp', s => s

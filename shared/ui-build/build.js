@@ -47,10 +47,10 @@ const k2 = slice('/* ═══════════════════�
 //---------------------------------------------------------------- K3 learn core
 let k3 = slice('const NN_SHARP=', '/*──────────────── analysis lookups ────────────────*/');
 k3 = edit(k3, [
-  ["  source:'song', inst:'bass', strings:4,", "  source:'song', inst:'" + P.inst + "', strings:" + P.strings + ", show:'me', detail:'bars', pitch:0, countIn:false, click:false, side:'stems',"],
+  ["  source:'song', inst:'bass', strings:4,", "  source:'song', inst:'" + P.inst + "', strings:" + P.strings + ", show:'me', detail:'bars', pitch:0, countIn:false, click:false, side:'stems', vol:1, bpb:{},"],
   ["localStorage.getItem('le.learn')", "localStorage.getItem('" + P.prefix + ".learn.v2')"],
   ["localStorage.setItem('le.learn', JSON.stringify({source:L.source,inst:L.inst,strings:L.strings,key:L.key,zoom:L.zoom,lessonId:L.lesson&&L.lesson.id}))",
-   "localStorage.setItem('" + P.prefix + ".learn.v2', JSON.stringify({source:L.source,strings:L.strings,key:L.key,show:L.show,detail:L.detail,countIn:L.countIn,click:L.click,lessonId:L.lesson&&L.lesson.id}))"],
+   "localStorage.setItem('" + P.prefix + ".learn.v2', JSON.stringify({source:L.source,strings:L.strings,key:L.key,show:L.show,detail:L.detail,countIn:L.countIn,click:L.click,vol:L.vol,bpb:L.bpb,lessonId:L.lesson&&L.lesson.id}))"],
   [`    if(SP.lesson!==x.id) SP.unload();
     v.muted=false;
     cmd('stem',{action:'has',id:x.id}).then(has=>{
@@ -111,7 +111,7 @@ k3 = edit(k3, [
   ["  play(at){ if(!this.ready) return; this.ctx.resume(); this.node.port.postMessage({type:'play',at:at==null?this.pos:at}); this.playing=true; },",
    "  play(at,countIn){ if(!this.ready) return; this.ctx.resume(); this.node.port.postMessage({type:'play',at:at==null?this.pos:at,countIn:countIn||0}); this.playing=true; },"],
   ["            if(T.sp()){ SP.playing?SP.pause():SP.play(); syncVideoToStems(); return; }",
-   "            if(T.sp()){ if(SP.playing) SP.pause(); else SP.play(null,L.countIn&&grid()&&grid().tempo?4:0); syncVideoToStems(); return; }"],
+   "            if(T.sp()){ if(SP.playing) SP.pause(); else SP.play(null,L.countIn&&grid()&&grid().tempo?(beatsPerBar()||4):0); syncVideoToStems(); return; }"],
   ["SP.load(L.lessonId).then(ok=>{ if(ok){ toast('Stems ready'); analyseBassStem(); } refreshStemBar(); });",
    "SP.load(L.lessonId).then(ok=>{ if(ok){ toast('Stems ready — Mute guitar to play your part'); renderLearnLayout(); } refreshStemBar(); });"],
   ["$('#tZoomIn').onclick=()=>{ L.zoom=clamp(L.zoom/1.4,3,40); saveLearnPrefs(); };\n", ""],
@@ -131,6 +131,13 @@ k3 = edit(k3, [
 k3 = cut(k3, 'function renderLearnLayout(){', "$('#lSource').addEventListener", 'K3 layout');
 k3 = cut(k3, 'function renderStemTiles(){', 'function stemPoll(){', 'K3 stem tiles');
 k3 = cut(k3, '/* The bass line heard in a full mix', '/** 44.1 kHz stereo', 'K3 bass stem');
+// The song player itself (stretcher, clock, click) is part5-player.js; the
+// inherited worklet player it replaces is cut out whole.
+k3 = cut(k3, '/*──────────────── stem player ────────────────', '/*──────────────── transport (stems', 'K3 stem player');
+{
+  const at = k3.indexOf('/*──────────────── transport (stems');
+  k3 = k3.slice(0, at) + part('part5-player.js') + '\n' + k3.slice(at);
+}
 
 //---------------------------------------------------------------- K6 the click
 let k6 = slice('/*──────────────── the click ────────────────', '/*──────────────── audio device ────────────────');
@@ -176,7 +183,7 @@ let html = part('part1-head.html') + part('part2-body.html') + defs + '<script>\
   '   A song (audio or video) is imported, decoded by the web view, and analysed\n' +
   '   in a worker (analyzer.js): chords, key, notes, the beat and the bar. The\n' +
   '   result and the file are kept in IndexedDB, so a song reopens instantly.\n' +
-  '   Playback goes through one AudioWorklet (stemplayer.js) whether or not the\n' +
+  '   Playback goes through one stretcher (stemplayer.js) whether or not the\n' +
   '   song has been separated, which is what gives every song speed, pitch, a\n' +
   '   click on its own beat and a count-in. YouTube is a native view laid over a\n' +
   '   placeholder; it gets the transport but no analysis. */\n' +
@@ -223,7 +230,7 @@ const COPY = [
   ['If the instrument is heard twice — dry and processed — turn off direct monitoring on the interface (its hardware mix or front-panel switch).',
    'If the instrument is heard twice (dry and processed), turn off direct monitoring on the interface.'],
   ['Type the MIDI CC your controller sends', 'MIDI CC number sent by the controller'],
-  ['Play a note — it is shown where your hand is on the neck', 'Play a note. It is shown at the position of the hand.'],
+  ['Play a note or a chord — it is shown where your hand is on the neck', 'Play a note or a chord. It is shown at the position of the hand.'],
   ["'No beat found for this song'", "'No beat detected. Enter the tempo manually.'"],
   ['Separation is busy with another song. Try again when it finishes.', 'Another song is being separated. Wait until it finishes.'],
   ['Separation could not start. Try again.', 'Separation could not start.'],
@@ -247,3 +254,27 @@ for (const [a, b] of P.colours) html = all(html, a, b);
 if (P.css) { const i = html.lastIndexOf('</style>', html.indexOf('</head>')); html = html.slice(0, i) + P.css + html.slice(i); }
 fs.writeFileSync(path.join(UI, 'index.html'), html);
 console.log('index.html written:', html.length, 'bytes,', html.split('\n').length, 'lines');
+
+// stemplayer.js: the Learn player's time-stretcher, Signalsmith Stretch's
+// official Web Audio build, byte for byte under a short header. The app serves
+// this one file; the page loads it as a script (the node factory) and as an
+// AudioWorklet module (the processor, with its WebAssembly inline), so nothing
+// is fetched from outside. stemplayer.test.js checks the vendored bytes.
+const SS_DIR = path.join(HERE, 'vendor', 'signalsmith-stretch-1.3.2');
+const ssHeader = [
+  '// stemplayer.js: the Learn tab\'s time-stretcher and pitch-shifter.',
+  '//',
+  '// Signalsmith Stretch 1.3.2, the official Web Audio release (npm package',
+  '// "signalsmith-stretch", MIT licence, (c) Geraint Luff / Signalsmith Audio).',
+  '// Loaded by the page twice: as a script, which defines SignalsmithStretch()',
+  '// (the node factory), and as an AudioWorklet module, which registers the',
+  '// "signalsmith-stretch" processor. The page-side player (stems, gains, the',
+  '// clock, the click) is SP in index.html.',
+  '//',
+  '// Generated by shared/ui-build/build.js from',
+  '// shared/ui-build/vendor/signalsmith-stretch-1.3.2/SignalsmithStretch.js.',
+  '// Do not edit; everything after the next line is the upstream file, unmodified.',
+  '// ---- vendored: signalsmith-stretch 1.3.2 SignalsmithStretch.js ----',
+  ''].join('\n');
+fs.writeFileSync(path.join(UI, 'stemplayer.js'), Buffer.concat([Buffer.from(ssHeader, 'utf8'), fs.readFileSync(path.join(SS_DIR, 'SignalsmithStretch.js'))]));
+console.log('stemplayer.js written (Signalsmith Stretch 1.3.2)');

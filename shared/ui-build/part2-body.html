@@ -167,6 +167,11 @@
         <div class="grp"><button class="btn" id="tA" style="width:44px;padding:0">A</button><button class="btn" id="tB" style="width:44px;padding:0">B</button>
           <button class="ib" id="tLoop" aria-label="Loop A to B"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 8V7a3 3 0 0 1 3-3h8m-2-2 2 2-2 2M15 10v1a3 3 0 0 1-3 3H4m2 2-2-2 2-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
         <div class="grp"><button class="swt" id="tCount"><i></i>Count-in</button><button class="swt" id="tClick"><i></i>Click</button></div>
+        <div class="grp"><button class="ib" id="tMix" aria-label="Song volume and beats per bar" aria-haspopup="dialog" aria-expanded="false" aria-controls="tMixPop"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 7h3l4-3.5v11L6 11H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.5 6.5a3.5 3.5 0 0 1 0 5M14.5 4.5a6.4 6.4 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
+        <div class="mixpop" id="tMixPop" role="dialog" aria-label="Song volume and beats per bar" hidden>
+          <div class="row"><span class="cap">Volume</span><input type="range" id="tVol" min="0" max="100" step="1" value="100" aria-label="Song volume" aria-describedby="tVolV"><span class="num" id="tVolV">100%</span></div>
+          <div class="row"><span class="cap">Beats per bar</span><div class="seg" id="tBpb" role="radiogroup" aria-label="Beats per bar"><button data-n="0" role="radio">Auto</button><button data-n="2" role="radio">2</button><button data-n="3" role="radio">3</button><button data-n="4" role="radio">4</button><button data-n="5" role="radio">5</button><button data-n="6" role="radio">6</button><button data-n="7" role="radio">7</button></div></div>
+        </div>
       </div>
     </div>
 
@@ -174,6 +179,7 @@
       <div class="head">
         <h2>Fretboard</h2>
         <div class="seg" id="lShow"><button data-k="me" class="on">Me</button><button data-k="tones">Chord tones</button><button data-k="scale">Scale</button><button data-k="notes">Song</button><button data-k="tab">Tab</button></div>
+        <div class="seg lstrings" id="lStrings" role="radiogroup" aria-label="Strings" hidden></div>
       </div>
       <div class="canvaswrap"><canvas id="lNeck"></canvas></div>
     </div>
@@ -276,7 +282,7 @@
             </div>
             <div class="cap noisecap" style="margin-top:16px">Noise</div>
             <div class="kv"><span>Noise floor<br><small class="cap" style="text-transform:none;letter-spacing:.02em">Measured while nothing is played</small></span><b class="num" id="audFloor">—</b></div>
-            <div class="kv"><span>Auto gate<br><small class="cap" style="text-transform:none;letter-spacing:.02em">The gate threshold follows the noise floor</small></span><button class="swt" id="gateAutoSw" aria-label="Auto gate"><i></i></button></div>
+            <div class="kv"><span>Auto gate<br><small class="cap" style="text-transform:none;letter-spacing:.02em">The gate and the Noise Gate pedal follow the noise floor</small></span><button class="swt" id="gateAutoSw" aria-label="Auto gate"><i></i></button></div>
             <div class="kv"><span>Hum filter<br><small class="cap" style="text-transform:none;letter-spacing:.02em">Narrow cuts at the mains frequency and its harmonics</small></span><div class="seg" id="humSeg" role="radiogroup" aria-label="Hum filter"><button data-hz="0" class="on">Off</button><button data-hz="50">50 Hz</button><button data-hz="60">60 Hz</button></div></div>
           </div>
           <div class="lat">

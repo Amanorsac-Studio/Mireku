@@ -30,7 +30,7 @@ const ART={
     Your Amp a waveform going in and a learned one coming out. */
 const ARTBY={bow:'<path d="M17 3c-3 0-3 4 0 5s3 4 0 9-2 5 1 4M43 3c3 0 3 4 0 5s-3 4 0 9 2 5-1 4" stroke-width="2"/><circle cx="17" cy="3" r="1.6"/><circle cx="43" cy="3" r="1.6"/>',
   nam:'<path d="M2 12c3-6 5-6 8 0s5 6 8 0" stroke-width="2"/><circle cx="26" cy="6" r="1.8"/><circle cx="26" cy="18" r="1.8"/><circle cx="34" cy="12" r="1.8"/><path d="M19 12l5-5M19 12l5 5M28 7l4 4M28 17l4-4" stroke-width="1.3"/><path d="M38 12h3l2-7 3 14 3-11 2 4h7" stroke-width="2"/>'};
-const DESC={noiseGate:'Silences hum and hiss between notes. It works best first on the board.',
+const DESC={noiseGate:'Silences hum and hiss between notes and lets a note fade out naturally. With Auto gate on (Settings), it listens to your input and sets itself just above the noise; the Threshold knob is the lowest it will go. It works best first on the board.',
   clearDrive:'A transparent overdrive that keeps your guitar sounding like itself.',
   tubeOd:'A mid-pushed tube-style overdrive. Tightens the amp for leads.',
   fuzz:'A thick, sustaining fuzz.', boost:'A clean volume push into the amp.',

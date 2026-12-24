@@ -80,11 +80,80 @@ function playedPos(p){
   if(pos&&pos.f>0) L.hand=L.hand*0.6+pos.f*0.4;
   return pos;
 }
-/** Where on the neck to play a pitch: the lowest-effort spot near the hand. */
+const FRET_MAX=24;
+/** Where on the neck to play one pitch, for a hand centred near fret `hand`.
+    A fret the hand reaches without moving (two frets either side) costs
+    nothing and a further one costs by distance; an open string is the note's
+    place while the hand is low (fret 5 or below); ties go to the lower fret.
+    Only the strings of the selected tuning, frets 0-24; a pitch below the
+    lowest open string or above the top string's 24th fret has no place (null). */
 function fretFor(p,hand){
+  const c=hand==null?5:hand;
   let best=null, score=1e9;
-  TUNING.forEach((o,i)=>{ const f=p-o; if(f<0||f>17) return; const sc=Math.abs(f-hand)+i*0.25+(f===0?-0.5:0); if(sc<score){ score=sc; best={s:i,f}; } });
+  TUNING.forEach((o,i)=>{ const f=p-o; if(f<0||f>FRET_MAX) return;
+    const sc=f===0?(c<=5?0:0.4*(c-5)):Math.max(0,Math.abs(f-c)-2)+0.03*f;
+    if(sc<score){ score=sc; best={s:i,f}; } });
   return best;
+}
+/** Tab for a whole line, fingered the way a teacher would:
+    - the hand sits in one position, index finger at fret b, one finger per
+      fret over b..b+3 (a stretch reaches b-1 or b+4), and every note it can
+      reach from there is played there, so a repeated note or an octave shape
+      keeps its place;
+    - it moves only when a note is out of reach, and then to the position that
+      serves the notes ahead; the whole line is planned at once (a dynamic
+      programme), so a shift lands where it costs least, ideally over a rest;
+    - lower positions are preferred (on bass, frets 0-7), and an open string
+      plays its note while the hand is low;
+    - notes struck together go on different strings;
+    - only the strings of the given tuning exist: a pitch below the lowest open
+      string or above the top string's 24th fret is left out (null), never put
+      on a wrong string.
+    notes: [{s,e,p}]; tuning: open strings low to high (MIDI); bass: true for a
+    bass. Returns, per note in the order given, {s:string index, f:fret} or null. */
+function planTab(notes,tuning,bass){
+  const out=new Array(notes.length).fill(null), nS=tuning.length;
+  const order=notes.map((_,i)=>i).sort((a,b)=>notes[a].s-notes[b].s||notes[b].p-notes[a].p);
+  const groups=[];                                   // notes struck together (within 40 ms)
+  for(const i of order){ const n=notes[i];
+    if(!(n.p>=tuning[0]&&n.p<=tuning[nS-1]+FRET_MAX)) continue;
+    const g=groups[groups.length-1];
+    if(g&&n.s-g.s<0.04&&g.ix.length<nS){ g.ix.push(i); g.e=Math.max(g.e,n.e); } else groups.push({s:n.s,e:n.e,ix:[i]}); }
+  if(!groups.length) return out;
+  const NB=FRET_MAX-3;                               // hand positions 1..21
+  const reach=(f,b)=>f===0?(b<=4?-0.1:b<=7?0.3:0.8):(f>=b&&f<=b+3)?0:(f===b-1||f===b+4)?0.6:null;
+  const height=b=>bass?0.12*Math.max(0,b-5)+0.01*b:0.06*Math.max(0,b-7)+0.01*b;
+  const DROP=10;                                     // a note no string can take at this position
+  // The cheapest way to play group g with the hand at b: distinct strings, all in reach.
+  const place=(g,b)=>{
+    const ps=g.ix.map(i=>notes[i].p), used=new Array(nS).fill(false), cur=[];
+    let best={c:Infinity,pos:null};
+    (function rec(k,c){ if(c>=best.c) return;
+      if(k===ps.length){ best={c,pos:cur.slice()}; return; }
+      for(let s=0;s<nS;s++){ if(used[s]) continue; const f=ps[k]-tuning[s]; if(f<0||f>FRET_MAX) continue;
+        const r=reach(f,b); if(r==null) continue;
+        used[s]=true; cur.push({s,f}); rec(k+1,c+r); cur.pop(); used[s]=false; }
+      cur.push(null); rec(k+1,c+DROP); cur.pop(); })(0,0);
+    return best;
+  };
+  const shift=(a,b,gap)=>a===b?0:(0.8+0.25*Math.abs(a-b))*(gap>0.5?0.4:1);
+  const G=groups.length, cost=[], pos=[], back=[];
+  for(let k=0;k<G;k++){
+    const g=groups[k], ck=new Float64Array(NB+1).fill(Infinity), pk=[], bk=new Int16Array(NB+1);
+    const gap=k>0?g.s-groups[k-1].e:0;
+    for(let b=1;b<=NB;b++){
+      const pl=place(g,b); pk[b]=pl.pos;
+      const here=pl.c+height(b)*g.ix.length;
+      if(k===0){ ck[b]=here; continue; }
+      let m=Infinity, mb=1;
+      for(let a=1;a<=NB;a++){ const v=cost[k-1][a]+shift(a,b,gap); if(v<m){ m=v; mb=a; } }
+      ck[b]=m+here; bk[b]=mb;
+    }
+    cost.push(ck); pos.push(pk); back.push(bk);
+  }
+  let b=1; for(let a=2;a<=NB;a++) if(cost[G-1][a]<cost[G-1][b]) b=a;
+  for(let k=G-1;k>=0;k--){ groups[k].ix.forEach((i,j)=>{ out[i]=pos[k][b]&&pos[k][b][j]||null; }); b=back[k][b]||b; }
+  return out;
 }
 
 /*──────────────── beats ────────────────
@@ -124,10 +193,21 @@ function tempoAt(gr,t){
   if(!gr.sections) return gr.tempo||0;
   let bpm=gr.sections[0].bpm; for(const s of gr.sections) if(s.t<=t+1e-6) bpm=s.bpm; return bpm;
 }
+/** Beats per bar chosen for this song in Learn, or 0 for the analyser's own. */
+function beatsPerBar(){ const id=L.lesson&&L.lesson.id; return (id&&L.bpb&&L.bpb[id])||0; }
+/** gridOf() as the player hears it: detected beats steadied (PT.steady), and
+ *  the bar recounted when a beats-per-bar is chosen. A grid set by hand is
+ *  already exact and is only recounted. */
 function grid(){
   const a=L.analysis; if(!a) return null;
-  const k=JSON.stringify(a.timing||a.userGrid||null)+'|'+a.duration+'|'+(a.beats||[]).length;
-  if(L._gk!==k){ L._grid=gridOf(a); L._gk=k; }
+  const n=beatsPerBar();
+  const k=JSON.stringify(a.timing||a.userGrid||null)+'|'+a.duration+'|'+(a.beats||[]).length+'|'+n;
+  if(L._gk!==k){
+    const gr=gridOf(a);
+    if(gr&&!gr.user) gr.beats=PT.steady(gr.beats);
+    if(gr&&n>0){ const d=Math.max(0,gr.inBar.indexOf(0)); gr.inBar=PT.barOf(gr.beats.length,d,n); gr.downbeat=d%n; gr.bpb=n; }
+    L._grid=gr; L._gk=k;
+  }
   return L._grid;
 }
 function beatAt(t){
@@ -163,6 +243,7 @@ function renderLearnLayout(){
   $('#lMeta').textContent=has&&a?[(a.tempo?Math.round(a.tempo)+' BPM':''),(SP.mode==='stems'?'4 stems':''),fmtT(a.duration)].filter(Boolean).join(' · '):'';
   $('#tCount').classList.toggle('on',!!L.countIn); $('#tClick').classList.toggle('on',!!L.click);
   $('#tPitch').textContent=(L.pitch>0?'+':'')+L.pitch+' st';
+  showLearnMix();
   [...$('#lDetail').children].forEach(b=>b.classList.toggle('on',b.dataset.k===L.detail));
   const gr=grid(); $('#lTempo').textContent=gr&&gr.tempo?Math.round(gr.tempo)+' BPM'+(gr.user?' ·':''):'Tempo';
   $('#lTempo').title=gr&&gr.user?'Tempo set by hand':'Tempo found in the song';
@@ -360,12 +441,15 @@ function drawNeck(t){
   const {w,h,d}=sizeCanvas(c), g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0);
   g.clearRect(0,0,w,h);
   const song=L.source==='song'&&L.analysis, at=song?chordAt(t):null, ch=at&&at.c;
-  if(L.show==='tab'&&song) return drawTab(g,w,h,t);
-  const frets=15, nut=60, pad=12, fw=(w-nut-pad)/frets, top=14, bot=h-24, S1=TUNING.length-1, gap=(bot-top)/S1;
-  const Y=i=>bot-i*gap, Xf=f=>f===0?nut-24:nut+(f-0.5)*fw;
+  if(L.show==='tab'&&song){ L._neck=null; return drawTab(g,w,h,t); }
+  // "Me" shows the whole neck, two octaves (24 frets), so a note played high up
+  // is still on it; the song views keep 15, where their notes live.
+  const frets=L.show==='me'?24:15, nut=60, pad=12, fw=(w-nut-pad)/frets, top=14, bot=h-24, S1=TUNING.length-1, gap=(bot-top)/S1;
+  const Y=i=>bot-i*gap, Xf=f=>f===0?nut-24:nut+(f-0.5)*fw, dotR=Math.min(10,fw*0.42);
+  L._neck={nut,fw,frets,top,bot,gap,S1};
   g.fillStyle='#1d1915'; g.fillRect(nut,top-8,w-nut-pad,bot-top+16);
-  [3,5,7,9,15].forEach(f=>{ g.fillStyle='#2c2722'; g.beginPath(); g.arc(nut+(f-0.5)*fw,(top+bot)/2,4.5,0,7); g.fill(); });
-  g.fillStyle='#2c2722'; g.beginPath(); g.arc(nut+11.5*fw,(top+bot)/2-gap,4.5,0,7); g.arc(nut+11.5*fw,(top+bot)/2+gap,4.5,0,7); g.fill();
+  [3,5,7,9,15,17,19,21].filter(f=>f<=frets).forEach(f=>{ g.fillStyle='#2c2722'; g.beginPath(); g.arc(nut+(f-0.5)*fw,(top+bot)/2,4.5,0,7); g.fill(); });
+  [12,24].filter(f=>f<=frets).forEach(f=>{ g.fillStyle='#2c2722'; g.beginPath(); g.arc(nut+(f-0.5)*fw,(top+bot)/2-gap,4.5,0,7); g.arc(nut+(f-0.5)*fw,(top+bot)/2+gap,4.5,0,7); g.fill(); });
   g.fillStyle='#e9e1d6'; g.fillRect(nut-4,top-8,4,bot-top+16);
   g.font='600 10px '+FONT();
   for(let f=1;f<=frets;f++){ g.fillStyle='#4a4138'; g.fillRect(nut+f*fw-1,top-8,2,bot-top+16); g.fillStyle='#6f665c'; g.textAlign='center'; g.fillText(String(f),nut+(f-0.5)*fw,h-6); }
@@ -399,23 +483,59 @@ function drawNeck(t){
   L.trail.forEach(q=>{ if(q.f>frets) return; const cur=q.off==null;
     const alpha=cur?1:Math.max(0,0.55-(nowT-q.off)/1000*0.25); if(alpha<=0) return;
     const x=Xf(q.f), y=Y(q.s); g.globalAlpha=alpha;
-    g.beginPath(); g.arc(x,y,cur?14:11,0,7); g.fillStyle=cur?'#86b892':'rgba(134,184,146,.35)'; g.fill();
+    g.beginPath(); g.arc(x,y,cur?Math.max(dotR,Math.min(14,dotR*1.35)):dotR,0,7); g.fillStyle=cur?'#86b892':'rgba(134,184,146,.35)'; g.fill();
     g.fillStyle=cur?'#0b1a10':'#d8e8dc'; g.font='700 '+(cur?11:10)+'px '+FONT(); g.textAlign='center'; g.fillText(nn(q.p),x,y+4); g.textAlign='start'; g.globalAlpha=1; });
-  if(L.show==='me'&&!now.length&&!(L.trail||[]).length){ g.fillStyle='#867c70'; g.font='600 12px '+FONT(); g.textAlign='center'; g.fillText('Play a note — it is shown where your hand is on the neck',w/2,(top+bot)/2+4); g.textAlign='start'; }
+  // a string tapped on the screen: amber, fading over most of a second
+  if(L.tap&&L.tap.f<=frets){ const a=1-(nowT-L.tap.t)/900; if(a>0){ const x=Xf(L.tap.f), y=Y(L.tap.s); g.globalAlpha=a;
+    g.beginPath(); g.arc(x,y,Math.max(dotR,Math.min(14,dotR*1.35)),0,7); g.fillStyle='#e3a447'; g.fill();
+    g.fillStyle='#1c1306'; g.font='700 11px '+FONT(); g.textAlign='center'; g.fillText(nn(L.tap.p),x,y+4); g.textAlign='start'; g.globalAlpha=1; } else L.tap=null; }
+  // The chord the player is sounding, named from the live input's pitch classes.
+  if(L.show==='me'&&L.liveChord){ g.font='700 15px '+FONT(); g.textAlign='right'; g.fillStyle='#86b892'; g.fillText(L.liveChord,w-pad-4,top+6); g.textAlign='start'; }
+  if(L.show==='me'&&!now.length&&!(L.trail||[]).length&&!L.liveChord&&!L.tap){ g.fillStyle='#867c70'; g.font='600 12px '+FONT(); g.textAlign='center'; g.fillText('Play a note or a chord — it is shown where your hand is on the neck',w/2,(top+bot)/2+4); g.textAlign='start'; }
 }
-/** Tab of the notes the song plays (not the bass), placed near one hand position. */
+/** The chord in a live chromagram (C = 0, strongest = 1): three or more strong
+ *  pitch classes matched against the common shapes, the lowest sounding note as
+ *  the bass. A note held alone, with its octave and fifth harmonics, is not a
+ *  chord: the match asks for a third or a second/fourth to be there too. */
+const LIVE_SHAPES=[['',[0,4,7]],['m',[0,3,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['sus2',[0,2,7]],['sus4',[0,5,7]],['dim',[0,3,6]],['aug',[0,4,8]]];
+function liveChordName(chroma,bass){
+  if(!chroma||chroma.length!==12) return '';
+  const on=chroma.map(v=>v>=0.38);
+  if(on.filter(Boolean).length<3) return '';
+  let best=null, bestScore=0;
+  for(let root=0;root<12;root++) for(const [q,iv] of LIVE_SHAPES){
+    const pcs=iv.map(x=>(root+x)%12);
+    if(!pcs.every(pc=>on[pc])) continue;
+    // every tone present scores; a sounding note outside the shape costs; the bass on the root wins ties
+    let s=pcs.reduce((a,pc)=>a+chroma[pc],0)-0.6*chroma.reduce((a,v,pc)=>a+(on[pc]&&!pcs.includes(pc)?v:0),0)+(bass===root?0.5:0)+iv.length*0.02;
+    if(s>bestScore){ bestScore=s; best={root,q}; }
+  }
+  if(!best) return '';
+  const names=NN_SHARP, n=names[best.root]+best.q;
+  return bass>=0&&bass!==best.root?n+'/'+names[bass]:n;
+}
+/** The whole song's tab, planned once per analysis and tuning (planTab). */
+function tabPlan(){
+  const a=L.analysis, key=TUNING.join(), c=tabPlan.c;
+  if(c&&c.a===a&&c.notes===a.notes&&c.key===key) return c.map;
+  const ns=(a.notes||[]).filter(n=>PRODUCT.myNotes(n)), pos=planTab(ns,TUNING,PRODUCT.part==='bass'), map=new Map();
+  ns.forEach((n,i)=>map.set(n,pos[i]));
+  tabPlan.c={a,notes:a.notes,key,map};
+  return map;
+}
+/** Tab of the notes this instrument plays in the song (guitar: all but the
+    bass line; bass: the bass line), fingered by planTab for the selected tuning. */
 function drawTab(g,w,h,t){
   const top=16, bot=h-16, S1=TUNING.length-1, gap=(bot-top)/S1, span=Math.max(6,laneSpan()*0.75), t0=t-span*0.2, left=36, X=s=>left+(s-t0)/span*(w-left-8);
   strNames().slice().reverse().forEach((n,k)=>{ const y=top+k*gap; g.fillStyle='#4a4138'; g.fillRect(left,y,w-left-8,1); g.fillStyle='#867c70'; g.font='600 11px '+FONT(); g.fillText(n,10,y+4); });
-  const at=chordAt(t), ch=at&&at.c; let hand=!ch?0:PRODUCT.shapes?Math.max(0,Math.min(...chordShape(ch).filter(f=>f>0).concat([12]))-1)
-    :Math.max(0,((ch.root-TUNING[0])%12+12)%12-1);       // bass: the root on the lowest string
+  const plan=tabPlan();
   const notes=(L.analysis.notes||[]).filter(n=>PRODUCT.myNotes(n)&&n.e>t0&&n.s<t0+span);
   g.font='700 12px '+FONT(); g.textAlign='center';
-  for(const n of notes){ const pos=fretFor(n.p,hand); if(!pos) continue; const x=X(n.s), y=top+(S1-pos.s)*gap, now=n.s<=t&&n.e>t;
+  for(const n of notes){ const pos=plan.get(n); if(!pos) continue; const x=X(n.s), y=top+(S1-pos.s)*gap, now=n.s<=t&&n.e>t;
     g.fillStyle='#131110'; g.fillRect(x-9,y-8,18,16); g.fillStyle=now?'#e3a447':(n.s<t?'#6f665c':'#d8cfc3'); g.fillText(String(pos.f),x,y+4.5); }
   g.textAlign='start';
   const xp=X(t); g.fillStyle='#f2ece4'; g.fillRect(xp-1,top-8,2,bot-top+16);
-  g.fillStyle='#867c70'; g.font='600 10px '+FONT(); g.fillText('Notes the song plays, placed near the chord’s position — a guide, not a transcription',left,h-2);
+  g.fillStyle='#867c70'; g.font='600 10px '+FONT(); g.fillText('Notes the song plays, fingered in one hand position where it can — a guide, not a transcription',left,h-2);
 }
 
 /*──────────────── now: ring, shape, next ────────────────*/
@@ -474,6 +594,57 @@ function learnShow(on){
   if(on){ if(!L.lessons.length) refreshLessons(); renderKeySelects(); renderLearnLayout(); T.setRate(L.rate); if(!L.raf) L.raf=requestAnimationFrame(learnFrame); }
   else { ytSync(); const v=$('#lVideo'); if(!v.paused) v.pause(); SP.pause(); }
 }
+/* Tap a string on the neck to hear it. A plucked string (Karplus-Strong with a
+   fractional-delay allpass so high frets stay in tune), rendered once per pitch
+   and cached; its own small audio context, so it works with no song loaded. */
+const PLUCK={ctx:null,out:null,cache:new Map()};
+function pluckBuffer(ctx,p){
+  if(PLUCK.cache.has(p)) return PLUCK.cache.get(p);
+  const sr=ctx.sampleRate, hz=440*Math.pow(2,(p-69)/12), bass=PRODUCT.part==='bass';
+  const dur=bass?3.2:2.6, n=Math.round(sr*dur), b=ctx.createBuffer(1,n,sr), d=b.getChannelData(0);
+  // the loop filter (1-S, S) damps the overtones; lighter on high notes so they still ring
+  const S=clamp(0.5-(hz-150)/2500,0.1,0.5), N=sr/hz; let Ld=Math.floor(N-S), D=N-S-Ld; if(D<0.1){ Ld-=1; D+=1; }
+  const C=(1-D)/(1+D);
+  // excitation: soft noise (darker for bass), plucked about a fifth along the string
+  const ex=new Float32Array(Ld+1), bright=bass?0.3:0.55; let lp=0, mean=0;
+  for(let i=0;i<=Ld;i++){ lp+=bright*((Math.random()*2-1)-lp); ex[i]=lp; }
+  const pos=Math.max(1,Math.round(Ld*0.2));
+  for(let i=Ld;i>=pos;i--) ex[i]-=ex[i-pos];
+  for(let i=0;i<=Ld;i++) mean+=ex[i]; mean/=Ld+1;
+  for(let i=0;i<=Ld;i++) d[i]=ex[i]-mean;
+  // loss per round trip: low notes ring longer than high ones
+  const t60=bass?Math.max(1.6,4.2-(p-28)*0.06):Math.max(2.2,4.6-(p-40)*0.05), gl=Math.pow(10,-3/(t60*hz));
+  let xp=0, yp=0;
+  for(let i=Ld+1;i<n;i++){ const x=gl*((1-S)*d[i-Ld]+S*d[i-Ld-1]); const y=C*x+xp-C*yp; xp=x; yp=y; d[i]=y; }
+  let pk=0; for(let i=0;i<n;i++) pk=Math.max(pk,Math.abs(d[i]));
+  const k=pk>0?0.6/pk:0, fade=Math.round(sr*0.05);
+  for(let i=0;i<n;i++) d[i]*=k*(i>n-fade?(n-i)/fade:1)*Math.min(1,i/(sr*0.001));
+  PLUCK.cache.set(p,b); return b;
+}
+function pluck(p){
+  if(!PLUCK.ctx){ const AC=window.AudioContext||window.webkitAudioContext; PLUCK.ctx=new AC();
+    PLUCK.out=PLUCK.ctx.createGain(); PLUCK.out.gain.value=0.7; PLUCK.out.connect(PLUCK.ctx.destination); }
+  const ctx=PLUCK.ctx; if(ctx.state==='suspended') ctx.resume();
+  const src=ctx.createBufferSource(); src.buffer=pluckBuffer(ctx,p);
+  const g=ctx.createGain(); src.connect(g); g.connect(PLUCK.out);
+  // a new tap on the same string stops the note already ringing on it, as a finger would
+  const s=L.tap&&L.tap.voice; if(s&&s.s===L._tapS){ try{ s.g.gain.setTargetAtTime(0,ctx.currentTime,0.01); s.src.stop(ctx.currentTime+0.08); }catch(e){} }
+  src.start();
+  return {src,g};
+}
+(function(){
+  const nk=$('#lNeck'); if(!nk) return;
+  nk.addEventListener('pointerdown',e=>{
+    const G=L._neck; if(!G) return;
+    const r=nk.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    if(y<G.top-G.gap*0.5||y>G.bot+G.gap*0.5) return;
+    const s=clamp(Math.round((G.bot-y)/G.gap),0,G.S1);
+    const f=x<G.nut?0:Math.min(G.frets,Math.floor((x-G.nut)/G.fw)+1);
+    const p=TUNING[s]+f;
+    L._tapS=s; const v=pluck(p); v.s=s;
+    L.tap={s,f,p,t:performance.now(),voice:v};
+  });
+})();
 /* The overview: tap to jump, drag to set a loop. The lane: tap to jump. */
 (function(){
   const ov=$('#lOverview'); let x0=null, a0=0, drag=false;
@@ -491,6 +662,10 @@ function learnTick(t){
   const lv=t.live||{};
   L.live={note:lv.note!=null?lv.note:-1, count:lv.count||0, cents:lv.cents||0};
   L.midi=t.midi||[];
+  // A chord name holds for half a second after the strings go quiet, so it can be read.
+  const name=(lv.level||-120)>-55?liveChordName(lv.chroma,L.live.note>=0?((L.live.note%12)+12)%12:-1):'';
+  if(name){ L.liveChord=name; L._liveChordAt=performance.now(); }
+  else if(L.liveChord&&performance.now()-(L._liveChordAt||0)>500) L.liveChord='';
 }
 
 /*──────────────── transport extras: start, pitch, count-in, click ────────────────*/
@@ -506,3 +681,38 @@ $('#tUp').onclick=()=>setPitch(L.pitch+1);
 $('#tPitch').ondblclick=()=>setPitch(0);
 $('#tCount').onclick=()=>{ L.countIn=!L.countIn; saveLearnPrefs(); renderLearnLayout(); if(L.countIn&&!(L.analysis&&L.analysis.tempo)) toast('The count-in needs the song’s beat — import the song to find it'); };
 $('#tClick').onclick=()=>{ L.click=!L.click; SP.setClick(L.click); saveLearnPrefs(); renderLearnLayout(); if(L.click&&!(L.analysis&&L.analysis.beats&&L.analysis.beats.length)) toast('No beat found for this song'); };
+/* The transport's mix panel: the Learn volume (the song's level, stems or mix,
+   not the click's) and the beats per bar, both remembered in the Learn prefs;
+   the beats per bar per song. The button lights when either is not default. */
+function showLearnMix(){
+  const v=Math.round(clamp(L.vol!=null?L.vol:1,0,1)*100), n=beatsPerBar(), song=!!L.lesson&&L.source!=='yt';
+  $('#tVol').value=v; $('#tVolV').textContent=v+'%';
+  [...$('#tBpb').children].forEach(b=>{ const on=+b.dataset.n===n; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); b.disabled=!song; });
+  $('#tMix').classList.toggle('on',v!==100||n>0);
+}
+function closeLearnMix(){ $('#tMixPop').hidden=true; $('#tMix').setAttribute('aria-expanded','false'); }
+$('#tMix').onclick=e=>{
+  e.stopPropagation();
+  const pop=$('#tMixPop');
+  if(!pop.hidden){ closeLearnMix(); return; }
+  showLearnMix(); pop.hidden=false; $('#tMix').setAttribute('aria-expanded','true');
+  // Above the button if it fits, else below; kept inside the window.
+  const r=$('#tMix').getBoundingClientRect(), w=pop.offsetWidth, h=pop.offsetHeight;
+  pop.style.left=clamp(r.right-w,8,innerWidth-w-8)+'px';
+  pop.style.top=(r.top-h-8>=8?r.top-h-8:Math.min(r.bottom+8,innerHeight-h-8))+'px';
+  $('#tVol').focus();
+};
+document.addEventListener('pointerdown',e=>{ if(!$('#tMixPop').hidden&&!e.target.closest('#tMixPop,#tMix')) closeLearnMix(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#tMixPop').hidden){ closeLearnMix(); $('#tMix').focus(); } });
+$('#tVol').addEventListener('input',e=>{ L.vol=clamp(+e.target.value/100,0,1); SP.setVolume(L.vol); showLearnMix(); });
+$('#tVol').addEventListener('change',()=>saveLearnPrefs());
+$('#tVolV').ondblclick=()=>{ L.vol=1; SP.setVolume(1); showLearnMix(); saveLearnPrefs(); };
+// Auto is the analyser's bar; a number recounts the bar from the analyser's
+// "1": the click's accents, the bar lines and the count-in follow it.
+$('#tBpb').onclick=e=>{
+  const b=e.target.closest('button'), id=L.lesson&&L.lesson.id; if(!b||!id) return;
+  const n=+b.dataset.n; L.bpb=L.bpb||{};
+  if(n>0) L.bpb[id]=n; else delete L.bpb[id];
+  saveLearnPrefs(); L._gk=null; L._ck=null; SP.sync(); renderLearnLayout();
+};
+showLearnMix();

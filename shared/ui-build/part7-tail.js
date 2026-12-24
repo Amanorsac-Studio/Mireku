@@ -88,9 +88,15 @@ document.addEventListener('visibilitychange',ytSync);
   name.textContent=PRODUCT.tuningName+' · '+strNames().join(' ');
   if(counts.length<2) return;
   row.querySelector('span').textContent='Strings';
+  // The same choice in Settings and on the Learn page's fretboard, kept in step.
   const seg=el('div','seg'); seg.setAttribute('role','radiogroup'); seg.setAttribute('aria-label','Strings');
-  counts.forEach(k=>{ const b=el('button',k===L.strings?'on':'',k+' strings');
-    b.onclick=()=>{ setStrings(k); [...seg.children].forEach(x=>x.classList.toggle('on',x===b)); name.textContent=PRODUCT.tuningName+' · '+strNames().join(' '); };
-    seg.appendChild(b); });
+  const lseg=$('#lStrings');
+  const mark=()=>{ [...seg.children, ...(lseg?lseg.children:[])].forEach(x=>x.classList.toggle('on',+x.dataset.n===L.strings)); name.textContent=PRODUCT.tuningName+' · '+strNames().join(' '); };
+  counts.forEach(k=>{
+    const b=el('button','',k+' strings'); b.dataset.n=k; b.onclick=()=>{ setStrings(k); mark(); }; seg.appendChild(b);
+    if(lseg){ const c=el('button','',String(k)); c.dataset.n=k; c.setAttribute('aria-label',k+' strings'); c.onclick=()=>{ setStrings(k); mark(); }; lseg.appendChild(c); }
+  });
   row.appendChild(seg);
+  if(lseg) lseg.hidden=false;
+  mark();
 })();

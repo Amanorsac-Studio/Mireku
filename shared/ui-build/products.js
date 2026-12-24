@@ -21,7 +21,7 @@ const low = {
   prefix: 'le',
   inst: 'bass', strings: 4,
   js: `const PRODUCT=(()=>{ const W=${WEAVE}; return { name:'Low End', part:'bass', strings:4,
-  tunings:{4:[28,33,38,43],5:[23,28,33,38,43]}, tuningName:'Standard', gauge:1.6,
+  tunings:{4:[28,33,38,43],5:[23,28,33,38,43],6:[23,28,33,38,43,48]}, tuningName:'Standard', gauge:1.6,
   mineStem:1, stemNote:'The bass has a stem of its own. Mute it to play your part.',
   shapes:false, myNotes:n=>n.role==='bass',
   ampKnobs:['gain','bass','mid','midFreq','treble','master'], ampSwitches:['bright','deep','ultraLo','ultraHi'],

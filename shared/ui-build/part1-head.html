@@ -426,6 +426,14 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .tbar .time em{font-style:normal;color:var(--faint);font-size:13px}
 .grp{display:flex;align-items:center;gap:6px;padding-left:10px;margin-left:2px;border-left:1px solid var(--line);flex:none}
 .grp .num{min-width:46px;text-align:center;font-size:13px}
+/* Learn: song volume and beats per bar, in a small panel off the transport */
+.mixpop{position:fixed;z-index:60;display:grid;gap:12px;padding:14px 16px;background:var(--s2);border:1px solid var(--line2);border-radius:var(--r-sm);box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.mixpop[hidden]{display:none}
+.mixpop .row{display:flex;align-items:center;gap:10px}
+.mixpop .cap{min-width:104px}
+.mixpop input[type=range]{flex:1;min-width:150px;height:30px;accent-color:var(--amber)}
+.mixpop .num{min-width:46px;text-align:right;font-size:13px}
+.mixpop .seg button{min-height:40px;min-width:38px;padding:0 10px}
 .stepper{display:flex;align-items:center;gap:2px}
 .stepper button{width:36px;height:40px;border-radius:8px;border:1px solid var(--line);color:var(--muted)}
 .swt{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;min-height:44px;padding:0 4px}
